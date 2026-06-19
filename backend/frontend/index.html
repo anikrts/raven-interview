@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Datasheet Extraction HITL</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --surface-color: #1e293b;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --border: #334155;
+            --success: #10b981;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            height: 100vh;
+        }
+
+        .sidebar {
+            width: 350px;
+            background-color: var(--surface-color);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 24px;
+            overflow-y: auto;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        h1, h2 {
+            margin-top: 0;
+            font-weight: 600;
+        }
+
+        h1 {
+            font-size: 1.25rem;
+            margin-bottom: 24px;
+            color: var(--accent);
+        }
+
+        .upload-section {
+            background-color: rgba(59, 130, 246, 0.1);
+            border: 2px dashed var(--accent);
+            border-radius: 8px;
+            padding: 24px;
+            text-align: center;
+            margin-bottom: 24px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .upload-section:hover {
+            background-color: rgba(59, 130, 246, 0.2);
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        .btn {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-weight: 500;
+            cursor: pointer;
+            width: 100%;
+            transition: background 0.2s ease;
+        }
+
+        .btn:hover {
+            background-color: var(--accent-hover);
+        }
+
+        .btn-success {
+            background-color: var(--success);
+            margin-top: 8px;
+        }
+
+        .query-section {
+            margin-top: 24px;
+            border-top: 1px solid var(--border);
+            padding-top: 24px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            background-color: var(--bg-color);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-primary);
+            margin-bottom: 12px;
+            box-sizing: border-box;
+        }
+
+        .result-card {
+            background-color: var(--bg-color);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 16px;
+        }
+
+        .result-key {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+
+        .result-value {
+            font-size: 1.125rem;
+            font-weight: 500;
+            margin-bottom: 12px;
+        }
+
+        .confidence-badge {
+            display: inline-block;
+            font-size: 0.75rem;
+            padding: 4px 8px;
+            border-radius: 999px;
+            background-color: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+            margin-bottom: 12px;
+        }
+
+        .pdf-viewer-placeholder {
+            width: 100%;
+            height: 100%;
+            background-color: var(--surface-color);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+            border: 1px solid var(--border);
+        }
+
+        .feedback-form {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 12px;
+            border-top: 1px solid var(--border);
+            padding-top: 12px;
+        }
+        
+        .loading {
+            display: none;
+            color: var(--accent);
+            text-align: center;
+            margin-top: 10px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <h1>Extraction Pipeline</h1>
+
+        <div class="upload-section" onclick="document.getElementById('file-input').click()">
+            <p>Click to upload Datasheet (PDF)</p>
+            <input type="file" id="file-input" accept="application/pdf">
+        </div>
+        <div id="loading" class="loading">Processing document with PaddleOCR and Jina...</div>
+
+        <div class="query-section" id="query-section" style="display: none;">
+            <h2>Query Fields</h2>
+            <input type="text" id="query-input" placeholder="e.g. Impeller Material, Nominal Flow">
+            <button class="btn" onclick="submitQuery()">Search</button>
+
+            <div id="results-container"></div>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="pdf-viewer-placeholder">
+            PDF Viewer / Provenance Bounding Boxes will appear here
+        </div>
+    </div>
+
+    <script>
+        let currentDocumentId = null;
+
+        document.getElementById('file-input').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            document.getElementById('loading').style.display = 'block';
+            
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch('/extract', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    currentDocumentId = data.filename;
+                    document.getElementById('query-section').style.display = 'block';
+                    alert(`Document processed! Extracted ${data.extracted_pairs_count} key-value pairs.`);
+                }
+            } catch (error) {
+                console.error(error);
+                alert('Error processing document.');
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        });
+
+        async function submitQuery() {
+            if (!currentDocumentId) return;
+            
+            const query = document.getElementById('query-input').value;
+            if (!query) return;
+
+            const formData = new FormData();
+            formData.append('document_id', currentDocumentId);
+            formData.append('queries', query);
+
+            try {
+                const response = await fetch('/query', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+                renderResults(data.results);
+            } catch (error) {
+                console.error(error);
+                alert('Error querying document.');
+            }
+        }
+
+        function renderResults(results) {
+            const container = document.getElementById('results-container');
+            container.innerHTML = '';
+
+            results.forEach(res => {
+                const confScore = Math.round(res.confidence.overall_score * 100);
+                
+                const card = document.createElement('div');
+                card.className = 'result-card';
+                card.style.cursor = 'pointer';
+                card.onclick = () => drawProvenance(res.provenance);
+                
+                card.innerHTML = `
+                    <div class="result-key">Query: ${res.query} (Matched: ${res.matched_key})</div>
+                    <div class="result-value">${res.extracted_value}</div>
+                    <div class="confidence-badge">Confidence: ${confScore}%</div>
+                    
+                    <div class="feedback-form" onclick="event.stopPropagation()">
+                        <label style="font-size: 0.75rem; color: var(--text-secondary);">Is this correct?</label>
+                        <input type="text" id="feedback-val-${res.query}" value="${res.extracted_value}" placeholder="Corrected value">
+                        <button class="btn btn-success" onclick="submitFeedback('${res.query}', '${res.matched_key}')">Submit Feedback</button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+            
+            if (results.length > 0) {
+                drawProvenance(results[0].provenance);
+            }
+        }
+
+        function drawProvenance(provenance) {
+            const viewer = document.querySelector('.pdf-viewer-placeholder');
+            viewer.innerHTML = '';
+            
+            if (!provenance || !provenance.page_number || !provenance.bbox) {
+                viewer.innerHTML = "No provenance data available for this field.";
+                return;
+            }
+            
+            const pageNum = provenance.page_number;
+            const bbox = provenance.bbox; // [x1, y1, x2, y2]
+            
+            const container = document.createElement('div');
+            container.style.position = 'relative';
+            container.style.width = '100%';
+            container.style.height = '100%';
+            container.style.overflow = 'auto';
+            container.style.display = 'flex';
+            container.style.justifyContent = 'center';
+            
+            const wrapper = document.createElement('div');
+            wrapper.style.position = 'relative';
+            wrapper.style.display = 'inline-block';
+            
+            const img = document.createElement('img');
+            img.src = \`/document/\${currentDocumentId}/page/\${pageNum}\`;
+            img.style.display = 'block';
+            img.style.maxWidth = '100%';
+            
+            img.onload = () => {
+                const scaleX = img.clientWidth / img.naturalWidth;
+                const scaleY = img.clientHeight / img.naturalHeight;
+                
+                const box = document.createElement('div');
+                box.style.position = 'absolute';
+                box.style.border = '4px solid #facc15';
+                box.style.backgroundColor = 'rgba(250, 204, 21, 0.3)';
+                box.style.left = (bbox[0] * scaleX) + 'px';
+                box.style.top = (bbox[1] * scaleY) + 'px';
+                box.style.width = ((bbox[2] - bbox[0]) * scaleX) + 'px';
+                box.style.height = ((bbox[3] - bbox[1]) * scaleY) + 'px';
+                box.style.pointerEvents = 'none';
+                box.style.boxShadow = '0 0 0 9999px rgba(0, 0, 0, 0.5)'; // darken rest of image
+                box.style.borderRadius = '4px';
+                
+                wrapper.appendChild(box);
+            };
+            
+            wrapper.appendChild(img);
+            container.appendChild(wrapper);
+            viewer.appendChild(container);
+        }
+
+        async function submitFeedback(query, matchedKey) {
+            const correctedVal = document.getElementById(`feedback-val-${query}`).value;
+            
+            try {
+                const response = await fetch('/feedback', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        document_id: currentDocumentId,
+                        query: query,
+                        matched_key: matchedKey,
+                        corrected_value: correctedVal
+                    })
+                });
+                
+                if (response.ok) {
+                    alert('Feedback submitted successfully. Heuristics updated.');
+                }
+            } catch (error) {
+                console.error(error);
+            }
+        }
+    </script>
+</body>
+</html>

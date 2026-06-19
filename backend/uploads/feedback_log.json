@@ -1,0 +1,52 @@
+[
+  {
+    "document_id": "pds-P818.pdf",
+    "query": "auto ignition temperature",
+    "matched_key": "Designtemperature",
+    "extracted_value": "111.7 | ",
+    "corrected_key": "Designtemperature",
+    "corrected_value": null,
+    "is_correct": true,
+    "timestamp": "2026-06-19T17:53:10.047052"
+  },
+  {
+    "document_id": "pds-P818.pdf",
+    "query": "auto ignition temperature",
+    "matched_key": "Designtemperature",
+    "extracted_value": "111.7 | ",
+    "corrected_key": "Designtemperature",
+    "corrected_value": null,
+    "is_correct": true,
+    "timestamp": "2026-06-19T17:53:10.057960"
+  },
+  {
+    "document_id": "pds-P818.pdf",
+    "query": "auto ignition temperature",
+    "matched_key": "Designtemperature",
+    "extracted_value": "111.7 | ",
+    "corrected_key": "Designtemperature",
+    "corrected_value": null,
+    "is_correct": true,
+    "timestamp": "2026-06-19T17:53:10.071095"
+  },
+  {
+    "document_id": "pds-P818.pdf",
+    "query": "auto-ignition temperature",
+    "matched_key": "auxiliaries are suitable for following start-up condition",
+    "extracted_value": "Discharge",
+    "corrected_key": "auxiliaries are suitable for following start-up condition",
+    "corrected_value": null,
+    "is_correct": true,
+    "timestamp": "2026-06-19T17:53:20.293756"
+  },
+  {
+    "document_id": "pds-P718.pdf",
+    "query": "minimum flowrate",
+    "matched_key": "Minimum flowrate",
+    "extracted_value": "(12)",
+    "corrected_key": "Minimum flowrate",
+    "corrected_value": null,
+    "is_correct": true,
+    "timestamp": "2026-06-19T17:54:49.121815"
+  }
+]

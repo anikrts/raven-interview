@@ -1,0 +1,14 @@
+fastapi
+uvicorn[standard]
+python-multipart
+pdf2image
+paddlepaddle==2.6.2
+paddleocr==2.8.1
+sentence-transformers
+numpy
+pydantic
+jinja2
+einops
+transformers==4.41.2
+beautifulsoup4
+paddleclas

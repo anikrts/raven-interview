@@ -1,0 +1,14 @@
+node_modules/
+.DS_Store
+__pycache__/
+*.pyc
+.env
+.venv
+env/
+venv/
+backend/uploads/*.png
+backend/uploads/*.json
+!backend/uploads/feedback_log.json
+frontend-vite/dist/
+frontend-vite/.env
+tokens.txt
